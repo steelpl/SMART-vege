@@ -1,0 +1,24 @@
+cff-version: 1.2.0
+message: "If you use this code, please cite the paper below."
+title: "SMART-vege: rainfall-driven LAI parameterisation for the SMART hydrological model"
+type: software
+authors:
+  - family-names: Kim
+    given-names: Seokhyeon
+repository-code: "https://github.com/steelpl/SMART-vege"
+preferred-citation:
+  type: article
+  authors:
+    - family-names: Kim
+      given-names: Seokhyeon
+    - family-names: Ajami
+      given-names: Hoori
+    - family-names: Sharma
+      given-names: Ashish
+  title: "Using Remotely Sensed Information to Improve Vegetation Parameterization in a Semi-Distributed Hydrological Model (SMART) for Upland Catchments in Australia"
+  journal: "Remote Sensing"
+  year: 2020
+  volume: 12
+  issue: 18
+  start: 3051
+  doi: "10.3390/rs12183051"

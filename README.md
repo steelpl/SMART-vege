@@ -1,11 +1,14 @@
 # SMART-vege: rainfall-driven LAI dynamics for the SMART model
 
 MATLAB code for the vegetation (leaf area index, LAI) parameterisation of the
-Soil Moisture and Runoff simulation Toolkit (SMART) described in
+Soil Moisture and Runoff simulation Toolkit (SMART), published in
 
-> Kim, S., Ajami, H. and Sharma, A. (2020). Using remotely sensed information
+> Kim, S., Ajami, H., & Sharma, A. (2020). Using remotely sensed information
 > to improve vegetation parameterization in a semi-distributed hydrological
-> model (SMART) for upland catchments in Australia. *Remote Sensing*.
+> model (SMART) for upland catchments in Australia. *Remote Sensing*, 12(18),
+> 3051. https://doi.org/10.3390/rs12183051
+
+If you use this code, please cite the paper above (see [How to cite](#how-to-cite)).
 
 LAI on each day (or month) is estimated from the mean monthly LAI
 climatology and rainfall:
@@ -117,6 +120,56 @@ data, `tests/benchmark_calibration.m`):
 
 k from `golden` differs from the published k by at most 1.3e-3 on these
 pixels, with J equal to or lower than the published J.
+
+## How to cite
+
+Please cite the paper describing the method:
+
+Kim, S., Ajami, H., & Sharma, A. (2020). Using remotely sensed information to
+improve vegetation parameterization in a semi-distributed hydrological model
+(SMART) for upland catchments in Australia. *Remote Sensing*, 12(18), 3051.
+https://doi.org/10.3390/rs12183051
+
+```bibtex
+@article{Kim2020SMARTLAI,
+  author  = {Kim, Seokhyeon and Ajami, Hoori and Sharma, Ashish},
+  title   = {Using Remotely Sensed Information to Improve Vegetation Parameterization
+             in a Semi-Distributed Hydrological Model ({SMART}) for Upland Catchments in Australia},
+  journal = {Remote Sensing},
+  year    = {2020},
+  volume  = {12},
+  number  = {18},
+  pages   = {3051},
+  doi     = {10.3390/rs12183051}
+}
+```
+
+The SMART model itself is described in
+
+Ajami, H., Khan, U., Tuteja, N. K., & Sharma, A. (2016). Development of a
+computationally efficient semi-distributed hydrologic modeling application for
+soil moisture, lateral flow and runoff simulation. *Environmental Modelling &
+Software*, 85, 319-331. https://doi.org/10.1016/j.envsoft.2016.09.002
+
+```bibtex
+@article{Ajami2016SMART,
+  author  = {Ajami, Hoori and Khan, Urooj and Tuteja, Narendra K. and Sharma, Ashish},
+  title   = {Development of a computationally efficient semi-distributed hydrologic modeling
+             application for soil moisture, lateral flow and runoff simulation},
+  journal = {Environmental Modelling \& Software},
+  year    = {2016},
+  volume  = {85},
+  pages   = {319--331},
+  doi     = {10.1016/j.envsoft.2016.09.002}
+}
+```
+
+An earlier version of the method was presented at MODSIM2017 (Kim, Ajami and
+Sharma, "Incorporating an operational satellite-derived leaf area index into a
+computationally efficient semi-distributed hydrologic modelling application
+(SMART)"). The SMART model code is maintained separately by H. Ajami
+(https://github.com/hooriajami/SMART); this repository contains only the LAI
+parameterisation and its evaluation.
 
 ## Not included
 
