@@ -177,3 +177,7 @@ Input data (MODIS LAI, AWAP rainfall, AWRA-L PET, MODIS land cover,
 catchment shapefiles), manuscripts and reviews, superseded scripts
 (`OLD_script`), and the third-party VIC/VIC-ASSIST folders, which these
 scripts do not use.
+
+## License
+
+MIT License. See [LICENSE](LICENSE).
