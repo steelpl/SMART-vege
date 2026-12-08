@@ -4,7 +4,7 @@ function S = make_synthetic(nPix, d1, d2, seed)
 %   rainfall and LAI, 12 x n climatologies and date numbers. Values are
 %   quantised to 1/1000 as in the int storage. Pixel 1 has no LAI, pixel 2
 %   has constant LAI, pixel 3 has a month without rain, pixel 4 has extreme
-%   daily rainfall (> 32.767 mm).
+%   daily rainfall (> 32.767 mm). Base MATLAB only (rand_gamma, no gamrnd).
 rng(seed);
 d = (d1:d2).';
 T = numel(d);
@@ -17,7 +17,7 @@ q = @(x) round(x*1000)/1000;
 
 phase = 2*pi*rand(1, nPix);
 pw = 0.25 + 0.15*cos(2*pi*(moy - 1)/12 + phase);
-Pd = (rand(T, nPix) < pw) .* gamrnd(0.7, repmat(8 + 10*rand(1, nPix), T, 1));
+Pd = (rand(T, nPix) < pw) .* rand_gamma(0.7, 8 + 10*rand(1, nPix), [T nPix]);
 Pd(:, 3) = Pd(:, 3) .* (d2m ~= 5);       % one dry month
 Pd(10:12, 4) = [45; 80; 120];             % extreme rainfall
 Pd = q(Pd);

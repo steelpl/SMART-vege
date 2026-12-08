@@ -16,11 +16,17 @@ cfg.useParallel = false;
 tc.TestData.cfg = cfg;
 tc.TestData.S = make_synthetic(40, datetime(2002,11,1), datetime(2004,12,31), 7);
 tc.TestData.ti = smart_time_index(tc.TestData.S.DN_daily, tc.TestData.S.DN_monthly);
-tc.TestData.legacyOpts = optimoptions('fmincon', 'Algorithm', 'active-set', 'Display', 'off');
+tc.TestData.hasOptim = has_toolbox('fmincon', 'Optimization_Toolbox');
+tc.TestData.hasStats = has_toolbox('corr', 'Statistics_Toolbox');
+tc.TestData.hasMap   = has_toolbox('geotiffwrite', 'MAP_Toolbox');
+if tc.TestData.hasOptim
+    tc.TestData.legacyOpts = optimoptions('fmincon', 'Algorithm', 'active-set', 'Display', 'off');
+end
 end
 
 %% Building blocks --------------------------------------------------------
 function test_corr_matches_statistics_toolbox(tc)
+assumeTrue(tc, tc.TestData.hasStats, 'Statistics and Machine Learning Toolbox not available');
 rng(1);
 A = randn(300, 50); B = A + randn(300, 50);
 A(rand(size(A)) < 0.2) = NaN; B(rand(size(B)) < 0.2) = NaN;
@@ -97,6 +103,7 @@ end
 
 %% Calibration vs published opt_k_Revision_* --------------------------------
 function test_fmincon_matches_legacy_monthly(tc)
+assumeTrue(tc, tc.TestData.hasOptim, 'Optimization Toolbox not available');
 S = tc.TestData.S; ti = tc.TestData.ti; cfg = tc.TestData.cfg;
 cfg.solver = 'fmincon';
 cfg.monthlyZeroRainGuard = false;   % published monthly code
@@ -120,6 +127,7 @@ end
 end
 
 function test_fmincon_matches_legacy_daily(tc)
+assumeTrue(tc, tc.TestData.hasOptim, 'Optimization Toolbox not available');
 S = tc.TestData.S; ti = tc.TestData.ti; cfg = tc.TestData.cfg;
 cfg.solver = 'fmincon';
 P.daily = S.Pd; P.monthly = S.Pm;
@@ -141,6 +149,7 @@ end
 end
 
 function test_golden_not_worse_than_fmincon(tc)
+assumeTrue(tc, tc.TestData.hasOptim, 'Optimization Toolbox not available');
 S = tc.TestData.S; ti = tc.TestData.ti; cfg = tc.TestData.cfg;
 P.daily = S.Pd; P.monthly = S.Pm;
 cases = {'monthly', S.Lm, ti.monthOfMonth; 'daily', S.Ld, ti.monthOfDay};
@@ -154,10 +163,13 @@ for c = 1:2
         cfg.solver = 'golden';  [kg, ~, Jg] = smart_calibrate(Y, X, Pc, Lc, model{1}, cfg);
         both = ~isnan(Jf) & ~isnan(Jg);
         both(2) = false;   % constant LAI: R is round-off noise
-        verifyTrue(tc, all(Jg(both) <= Jf(both) + 1e-9), sprintf('%s %s', ts, model{1}));
+        % Both are local methods; J(k) is only piecewise smooth (clipping), so
+        % either can stop slightly above the other. golden must not be worse
+        % than fmincon by more than 1e-5 in J (observed: 1.9e-6 at most).
+        verifyTrue(tc, all(Jg(both) <= Jf(both) + 1e-5), sprintf('%s %s', ts, model{1}));
         verifyTrue(tc, all(~isnan(kg) | isnan(Rf)), 'golden failed where R is defined');
-        fprintf('  %-7s %-11s pixels=%d  max|dk|=%.2e  max(Jf-Jg)=%.2e\n', ts, model{1}, ...
-            nnz(both), max(abs(kg(both) - kf(both))), max(Jf(both) - Jg(both)));
+        fprintf('  %-7s %-11s pixels=%d  max|dk|=%.2e  max(Jf-Jg)=%.2e  min(Jf-Jg)=%.2e\n', ts, model{1}, ...
+            nnz(both), max(abs(kg(both) - kf(both))), max(Jf(both) - Jg(both)), min(Jf(both) - Jg(both)));
     end
 end
 end
@@ -178,7 +190,7 @@ for row = 1:5
         if isnan(meanLAI(row, col)); continue; end
         a = double(squeeze(obs(row, col, :))); a(a == cfg.fillValue) = NaN; a = a/cfg.scaleFactor;
         b = double(squeeze(hat(row, col, :))); b(b == cfg.fillValue) = NaN; b = b/cfg.scaleFactor;
-        verify_nan_equal(tc, M.R(row, col), corr(a, b, 'rows', 'pairwise'), 1e-12);
+        verify_nan_equal(tc, M.R(row, col), pairwise_corrcoef(a, b), 1e-12);
         verify_nan_equal(tc, M.MSE(row, col), mean((a - b).^2, 'omitnan'), 1e-12);
         verifyEqual(tc, M.N(row, col), sum(~isnan(a) & ~isnan(b)));
     end
@@ -187,6 +199,7 @@ end
 
 %% End-to-end through files -------------------------------------------------
 function test_pipeline_end_to_end(tc)
+assumeTrue(tc, tc.TestData.hasMap, 'Mapping Toolbox not available');
 S = tc.TestData.S; cfg = tc.TestData.cfg;
 cfg.dataDir = tempname; mkdir(cfg.dataDir); cleanup = onCleanup(@() rmdir(cfg.dataDir, 's'));
 cfg.chunkSize = 7;   % several blocks
@@ -250,6 +263,18 @@ verifyLessThan(tc, abs(R0 - R1), 1e-6);              % continuous with the guard
 end
 
 %% Helpers ------------------------------------------------------------------
+function tf = has_toolbox(fn, feature)
+tf = exist(fn, 'file') == 2 && license('test', feature);
+end
+
+function r = pairwise_corrcoef(a, b)
+% Pearson correlation on rows where both are finite (base MATLAB corrcoef).
+ok = ~isnan(a) & ~isnan(b);
+if nnz(ok) < 2; r = NaN; return; end
+C = corrcoef(a(ok), b(ok));
+r = C(1, 2);
+end
+
 function verify_vec(tc, a, b, rtol, msg)
 verifyEqual(tc, isnan(a), isnan(b), [msg ': NaN pattern']);
 ok = ~isnan(a) & ~isnan(b);
@@ -258,7 +283,8 @@ end
 
 function verify_same(tc, new, ref, msg)
 % new/ref = [k R Mraw]. The optimum must agree in J = |1-R| + 0.01k^2 to
-% 1e-7 (k itself only to the fmincon stopping tolerance); undefined R must
+% 1e-6, the fmincon function tolerance (k itself only to its step
+% tolerance; round-off in R moves the stopping point); undefined R must
 % be reproduced with the same k; Mraw to round-off.
 lambda = 0.01;
 if isnan(ref(2))
@@ -267,7 +293,7 @@ if isnan(ref(2))
 else
     Jn = abs(1 - new(2)) + lambda*new(1)^2;
     Jr = abs(1 - ref(2)) + lambda*ref(1)^2;
-    verifyEqual(tc, Jn, Jr, 'AbsTol', 1e-7, sprintf('%s: J (k new %.6f, legacy %.6f)', msg, new(1), ref(1)));
+    verifyEqual(tc, Jn, Jr, 'AbsTol', 1e-6, sprintf('%s: J (k new %.6f, legacy %.6f)', msg, new(1), ref(1)));
 end
 verify_nan_equal(tc, new(3), ref(3), 1e-12, [msg ': Mraw']);
 end

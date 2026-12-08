@@ -36,6 +36,12 @@ switch lower(cfg.solver)
     case {'fminbnd', 'fmincon'}
         k = NaN(1, n);
         method = lower(cfg.solver);
+        if strcmp(method, 'fmincon') && ~(exist('fmincon', 'file') == 2 ...
+                && license('test', 'Optimization_Toolbox'))
+            error('smart:noOptimToolbox', ['cfg.solver = ''fmincon'' (reproduction of ', ...
+                'the published optimiser) needs the Optimization Toolbox. ', ...
+                'Use the default ''golden'' or ''fminbnd'', which need no toolbox.']);
+        end
         if cfg.useParallel
             parfor j = 1:n
                 k(j) = solve_pixel(method, Y(:,j), X(:,j), Pc(:,j), Lc(:,j), model, cfg);

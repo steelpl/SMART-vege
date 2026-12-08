@@ -90,11 +90,43 @@ published numbers can be reproduced.
 
 * `fmincon` (option) reproduces the published optimiser and cost function,
   including item 7. On synthetic data its optimum matches the published
-  code to |dJ| < 1e-7 on every well-posed pixel (tests).
+  code within fmincon's function tolerance (|dJ| <= 3.2e-7 observed on every
+  well-posed pixel; tests).
 * `golden` (default) scans k on a 0.05 grid over [0, 3] and refines the best
-  grid cell to 1e-6. It returns a J no larger than the published `fmincon`
-  solution on every tested pixel (tests); where J(k) has more than one local
-  minimum it can find a better (lower J) k than `fmincon` started at k = 1,
-  so k may differ from the published values on those pixels.
+  grid cell to 1e-6. Its J is at most 1.9e-6 above the published `fmincon`
+  solution on every tested pixel and often lower (up to 0.039); where J(k)
+  has more than one local minimum it can find a better (lower J) k than
+  `fmincon` started at k = 1, so k may differ from the published values on
+  those pixels (see section 4).
 * Other changes: climatology computed in double rather than single precision
   (differences of order 1e-7 relative).
+
+## 4. MATLAB Online version (December 2026)
+
+* `example_smart_lai.m`: worked example on synthetic data (calibration
+  2002-2009, validation 2010-2014, 200 pixels), base MATLAB only, for the
+  *Open in MATLAB Online* button.
+* `tests/rand_gamma.m` replaces `gamrnd` (Statistics and Machine Learning
+  Toolbox) in `tests/make_synthetic.m` (Marsaglia and Tsang 2000). Checked
+  against `gamrnd` and the exact gamma CDF for shapes 0.3 to 7: means and
+  variances within 1-2 % at n = 2e5; one-sample KS rejection rates at the
+  5 % level over 20 seeds (0 to 10 %) are the same as those of `gamrnd`
+  itself. The synthetic data therefore differ from the earlier version
+  (same distribution, different random numbers); test and benchmark
+  numbers were recomputed.
+* `smart_calibrate` raises a clear error when `cfg.solver = 'fmincon'` is
+  requested without the Optimization Toolbox. No fallback is substituted,
+  because that option exists only to reproduce the published optimiser;
+  the default `golden` solver needs no toolbox.
+* Tests skip (assumption) rather than fail when the Statistics, Optimization
+  or Mapping Toolbox is missing; the metrics test now compares with base
+  MATLAB `corrcoef`.
+* Test tolerances set to the optimisers' own tolerances: the `fmincon`
+  reproduction test compares J to 1e-6 (fmincon's function tolerance; on
+  the new synthetic data the published and refactored runs stop up to
+  3.2e-7 apart in J, in both directions), and `golden` may be at most 1e-5
+  above `fmincon` in J. J(k) is only piecewise smooth because of the
+  clipping to [0, 2 Lc], and both methods are local: on one of 38 daily
+  exponential pixels `golden` stopped 1.9e-6 above `fmincon`, while on
+  others it is up to 0.039 (monthly linear) and 0.0036 (daily exponential)
+  lower.

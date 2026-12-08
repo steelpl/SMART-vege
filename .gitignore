@@ -10,3 +10,4 @@ results/
 slprj/
 # Machine-specific settings
 config/smart_config_local.m
+outputs/

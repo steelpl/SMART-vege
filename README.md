@@ -1,5 +1,7 @@
 # SMART-vege: rainfall-driven LAI dynamics for the SMART model
 
+[![Open in MATLAB Online](https://www.mathworks.com/images/responsive/global/open-in-matlab-online.svg)](https://matlab.mathworks.com/open/github/v1?repo=steelpl/SMART-vege&file=example_smart_lai.m)
+
 MATLAB code for the vegetation (leaf area index, LAI) parameterisation of the
 Soil Moisture and Runoff simulation Toolkit (SMART), published in
 
@@ -9,6 +11,46 @@ Soil Moisture and Runoff simulation Toolkit (SMART), published in
 > 3051. https://doi.org/10.3390/rs12183051
 
 If you use this code, please cite the paper above (see [How to cite](#how-to-cite)).
+
+## Quick start
+
+`example_smart_lai.m` runs the whole method on synthetic data (200 pixels,
+daily, November 2002 to December 2014): it calibrates k for every pixel and
+model on 2002-2009, applies it to 2010-2014, prints the correlation with the
+observed LAI and saves `outputs/example_smart_lai.png`. It needs no toolbox
+and no input data, and takes about 30 s including MATLAB start-up (11 s for
+calibration and prediction).
+
+**In the browser.** Click *Open in MATLAB Online* above, sign in with a
+MathWorks account (a free account is enough), accept the clone of this
+repository and run `example_smart_lai` in the Command Window. The free basic
+version of MATLAB Online allows 20 hours a month, 15 minutes of continuous
+computing and a 15-minute idle timeout, which is ample for the example.
+
+**On a local MATLAB.**
+
+```matlab
+cd SMART-vege          % the cloned repository
+example_smart_lai
+```
+
+Expected output (MATLAB R2025b):
+
+```
+model          median k   median R (cal)   median R (val)
+raw               1.000            0.714            0.718
+power             0.463            0.766            0.767
+logistic          0.645            0.923            0.917
+exponential       0.365            0.918            0.912
+linear            0.565            0.926            0.921
+```
+
+The synthetic data come from `tests/make_synthetic.m`, which drives LAI
+with the trailing 30-day rainfall, so the models that use that predictor
+fit better than the power model, which uses monthly rainfall. The numbers
+describe the synthetic data only, not the Australian results of the paper.
+Real data (MODIS LAI, AWAP rainfall) are not distributed here; the
+pipeline that uses them is described under [Usage](#usage).
 
 LAI on each day (or month) is estimated from the mean monthly LAI
 climatology and rainfall:
@@ -84,10 +126,21 @@ cfg.legacy.monthlyPowerAnnualMeanP = true; % monthly LAI-hat as in h2
 
 ## Requirements
 
-MATLAB R2021a or later with the Mapping Toolbox (`readgeoraster`,
-`geointerp`, `geographicGrid`, `geotiffwrite`). Optimization Toolbox only for
-`cfg.solver = 'fmincon'`; Parallel Computing Toolbox only for
-`cfg.useParallel`. Statistics and Machine Learning Toolbox only for the tests.
+* **Example and core functions** (`example_smart_lai.m`, `src/`): MATLAB
+  only, no toolbox. Tested with R2025b; `license('inuse')` after a fresh
+  run of the example lists only `matlab`. `requiredFilesAndProducts` also
+  names the Optimization and Parallel Computing toolboxes, because
+  `smart_calibrate` contains the optional `fmincon` and `parfor` branches;
+  neither is called with the default settings.
+* **Real-data pipeline** (`scripts/`): MATLAB R2021a or later with the
+  Mapping Toolbox (`readgeoraster`, `geointerp`, `geographicGrid`,
+  `geotiffwrite`).
+* Optimization Toolbox only for `cfg.solver = 'fmincon'` (reproducing the
+  published optimiser; a clear error is raised without it); Parallel
+  Computing Toolbox only for `cfg.useParallel`.
+* Tests: tests that need the Statistics and Machine Learning, Optimization
+  or Mapping Toolbox are skipped (reported as incomplete) when it is
+  missing.
 The legacy scripts additionally need TopoToolbox, `geotiffinterp`, `cbrewer`
 and `FUN_GenDateList`, which are not included.
 
@@ -102,24 +155,29 @@ The tests compare the vectorised code with verbatim copies of the published
 per-pixel code (`tests/reference/`) on synthetic data: LAI-hat for all models
 and both timescales, correlation and MSE, and the calibrated k, R and J.
 
-Results on MATLAB R2025b (Windows, 6 cores), 6 December 2026: 11/11 tests
-pass. LAI-hat agrees with the published loops to 1e-10 relative; with
-`cfg.solver = 'fmincon'` the optimum agrees with the published code to
-|dJ| < 1e-7 on every well-posed pixel; the default `golden` solver never
-returns a higher J than `fmincon`.
+Results on MATLAB R2025b (Windows, 6 cores), 8 December 2026: 11/11 tests
+pass. LAI-hat agrees with the published loops to 1e-10 relative. With
+`cfg.solver = 'fmincon'` the optimum agrees with the published code within
+fmincon's function tolerance (|dJ| <= 3.2e-7 on every well-posed pixel).
+The default `golden` solver gives a J at most 1.9e-6 above `fmincon` and up
+to 0.039 lower; both are local methods and J(k) is only piecewise smooth
+(see CHANGES.md, section 4). On a computer without the Statistics,
+Optimization or Mapping Toolbox the tests that need them are skipped.
 
 Daily calibration over the full calibration period (2,618 days, synthetic
 data, `tests/benchmark_calibration.m`):
 
 | model | published code (s/pixel) | `fmincon` (s/pixel) | `golden` (s/pixel) | speed-up (published/golden) |
 |---|---|---|---|---|
-| power | 7.49 | 0.069 | 0.0117 | ~640x |
-| logistic | 7.03 | 0.0091 | 0.0055 | ~1300x |
-| exponential | 9.68 | 0.0134 | 0.0167 | ~580x |
-| linear | 5.95 | 0.0040 | 0.0051 | ~1170x |
+| power | 10.1 | 0.0084 | 0.0138 | ~730x |
+| logistic | 11.3 | 0.0072 | 0.0062 | ~1800x |
+| exponential | 10.7 | 0.0148 | 0.0228 | ~470x |
+| linear | 11.8 | 0.0063 | 0.0076 | ~1550x |
 
-k from `golden` differs from the published k by at most 1.3e-3 on these
-pixels, with J equal to or lower than the published J.
+k from `golden` differs from the published k by at most 2.4e-3 on these
+pixels, with J equal to or lower than the published J. Times vary with
+machine load (an earlier run on 6 December gave 6-10 s/pixel for the
+published code).
 
 ## How to cite
 
