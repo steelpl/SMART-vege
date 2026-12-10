@@ -2,6 +2,16 @@
 
 [![Open in MATLAB Online](https://www.mathworks.com/images/responsive/global/open-in-matlab-online.svg)](https://matlab.mathworks.com/open/github/v1?repo=steelpl/SMART-vege&file=example_smart_lai.m)
 
+![SMART-vege overview: rainfall anomalies move daily LAI above or below its climatology](docs/smart_vege_overview.png)
+
+*Synthetic example ([docs/make_readme_figure.m](docs/make_readme_figure.m)).
+(a) One pixel, 2010-2011: when the 30-day mean rainfall is above (blue) or
+below (brown) its monthly climatology, SMART-vege moves daily LAI above or
+below the LAI climatology, LAI(t) = Lc(m) + k [P30(t) - Pc(m)] (linear model,
+k = 0.29 calibrated on 2002-2009). (b) Correlation with observed LAI in
+2010-2014 for 196 pixels: LAI climatology alone, the power model with k = 1
+(raw), and the calibrated linear model.*
+
 MATLAB code for the vegetation (leaf area index, LAI) parameterisation of the
 Soil Moisture and Runoff simulation Toolkit (SMART), published in
 
@@ -96,6 +106,7 @@ legacy/                     published scripts, unchanged
   plotting/                 figures (h4, j4, k2)
   helpers/                  small helper functions used by the legacy scripts
 tests/                      unit tests against the published code, benchmark
+docs/                       README figure and the script that draws it
 ```
 
 ## Usage
